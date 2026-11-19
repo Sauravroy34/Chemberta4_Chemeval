@@ -49,9 +49,10 @@ def load_done(path):
     return len(good)
 
 
-def load_ds():
-
+def load_ds(limit=None):
     ds = load_dataset("Ooo1/ChemEval", split="multimodal")
+    if limit:
+        ds = ds.select(range(min(limit, len(ds))))
     return ds
 
 
@@ -145,6 +146,7 @@ def main():
     ap.add_argument("--backend", choices=["litellm", "hf", *BATCH_BACKENDS], default="litellm")
     ap.add_argument("--model", default=None, help="litellm model string, HF repo/path, or API model id")
     ap.add_argument("--name", required=True, help="run name")
+    ap.add_argument("--limit", type=int, default=None, help="only run the first N rows (smoke test)")
     ap.add_argument("--max-new-tokens", type=int, default=None, help="default 2048 for hf / anthropic-batch")
     ap.add_argument("--max-model-len", type=int, default=None, help="vLLM context length")
     ap.add_argument("--batch-size", type=int, default=16, help="rows per call")
@@ -172,12 +174,12 @@ def main():
 
     if is_batch:
         if args.batch_action == "submit":
-            batch_submit(args, load_ds(), state_path)
+            batch_submit(args, load_ds(args.limit), state_path)
         else:
             batch_retrieve(args, out_path, state_path)
         return
 
-    ds = load_ds()
+    ds = load_ds(args.limit)
     total = len(ds)
 
     start = load_done(out_path)
