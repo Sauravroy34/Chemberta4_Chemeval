@@ -83,6 +83,33 @@ def _safe_eval(s):
     return _ev(ast.parse(s.strip(" \t"), mode="eval").body)
 
 
+# Reasoning-model wrappers: (open tag, close tag) pairs.
+_THINK_TAGS = [("<|think_start|>", "<|think_end|>"), ("<think>", "</think>")]
+_ANSWER_TAGS = [("<|answer_start|>", "<|answer_end|>"), ("<answer_start>", "<answer_end>")]
+
+
+def _strip_reasoning(answer):
+    """Drop the reasoning block and keep only the final answer text.
+
+    - <|answer_start|>X<|answer_end|>  -> X  (missing end tag: everything after start)
+    - <think>...</think>X              -> X
+    - think opened but never closed    -> None (output cut off mid-reasoning: no answer)
+    Non-strings and outputs without these tags are returned unchanged.
+    """
+    if not isinstance(answer, str):
+        return answer
+    for start, end in _ANSWER_TAGS:
+        if start in answer:
+            answer = answer.split(start, 1)[1]
+            return answer.split(end, 1)[0].strip()
+    for start, end in _THINK_TAGS:
+        if end in answer:
+            return answer.rsplit(end, 1)[1].strip()
+        if start in answer:
+            return None
+    return answer
+
+
 # ---------------------------------------------------------------------------
 # Sub-extractors (one per type, each works on a single answer)
 # ---------------------------------------------------------------------------
@@ -326,7 +353,7 @@ def extract_answer_from_text(item):
     """Return (answer, gold, file_class) for one text Item, as 2_Extract.py writes them."""
     file_class = text_file_class(item.filename)
     f = file_class + "\\" + route_name(item.filename)   # the path extract_answer() sees
-    ans, gold = item.answer, item.gold
+    ans, gold = _strip_reasoning(item.answer), item.gold
 
     if "评分前" in f or "Before_rating" in f or "判断" in f or "True_False_Task" in f:
         return _reagent_extract_answer(f, ans), gold, file_class
