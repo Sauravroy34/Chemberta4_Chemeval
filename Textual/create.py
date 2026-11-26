@@ -31,7 +31,8 @@ def main():
     ap.add_argument("--name", required=True, help="Run name for output file")
     ap.add_argument("--max_new_tokens", type=int, default=4096, help="Maximum number of tokens")
     ap.add_argument("--temperature", type=float, default=0.0, help="Temperature for sampling")
-    ap.add_argument("--max_model_len", type=int, default=4096, help="Maximum context length for local models")
+    ap.add_argument("--max_model_len", type=int, default=None, help="Maximum context length for local models (default: model's own)")
+    ap.add_argument("--tensor-parallel-size", type=int, default=None, help="GPUs for vLLM (default: all visible)")
     ap.add_argument("--backend", choices=["litellm", "hf"], required=True)
     ap.add_argument("--system-prompt", default="", help="Optional system prompt")
     ap.add_argument("--batch-size", type=int, default=64)
@@ -55,6 +56,7 @@ def main():
             model_name=args.model,
             max_new_tokens=args.max_new_tokens,
             max_model_len=args.max_model_len,
+            tensor_parallel_size=args.tensor_parallel_size,
         )
         gen = lambda qs: model.generate_batch(args.system_prompt, qs)
 

@@ -12,11 +12,22 @@ SMILES -> IUPAC name. Per row (mean over the file):
                   query. Needs `py2opsin` and Java; otherwise reported as None.
 """
 import re
+import os
 import shutil
+
 
 from utils.individual_metrics.molecule_design_S import tanimoto_list
 
 _NLTK_READY = False
+#to avoid java warnings when run on google collab enviorment
+os.environ["JAVA_TOOL_OPTIONS"] = "-Xlog:disable -Xlog:all=off"
+
+base_path = os.path.dirname(os.path.abspath(__file__))
+
+jar_path = os.path.join(base_path, "opsin-cli-2.8.0-jar-with-dependencies.jar")
+if not os.path.exists(jar_path):
+    jar_path = "default"          # fall back to the jar bundled with py2opsin
+
 
 
 def _nltk():
@@ -64,7 +75,7 @@ def iupac_to_smiles(names):
             out.append(None)
             continue
         try:
-            smi = py2opsin(chemical_name=name.replace(";", " "), output_format="SMILES")
+            smi = py2opsin(chemical_name=name.replace(";", " "), output_format="SMILES", jar_fpath=jar_path)
         except Exception:
             smi = None
         out.append(smi or None)

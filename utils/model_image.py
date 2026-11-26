@@ -132,15 +132,20 @@ class MultimodalModel:
 class HuggingFaceMultimodalModel:
     """Open-weight vision LLM served locally with vLLM (e.g. Qwen2-VL, InternVL, LLaVA)."""
 
-    def __init__(self, temperature, model_name, max_new_tokens=2048, max_model_len=None):
+    def __init__(self, temperature, model_name, max_new_tokens=2048, max_model_len=None,
+                 tensor_parallel_size=None):
+        import torch
         from vllm import LLM, SamplingParams
 
         self.SamplingParams = SamplingParams
         self.temperature = temperature
         self.model_name = model_name
         self.max_new_tokens = max_new_tokens
+        # default: all visible GPUs (must divide the model's attention-head count)
+        tp = tensor_parallel_size or max(1, torch.cuda.device_count())
+        print(f"vLLM tensor_parallel_size => {tp}")
         kw = {"max_model_len": max_model_len} if max_model_len else {}
-        self.llm = LLM(model=model_name, trust_remote_code=True,
+        self.llm = LLM(model=model_name, trust_remote_code=True, tensor_parallel_size=tp,
                        limit_mm_per_prompt={"image": 1}, **kw)
 
     def build_messages(self, sys_prompt, query, image):
@@ -155,7 +160,7 @@ class HuggingFaceMultimodalModel:
         params = self.SamplingParams(
             temperature=self.temperature, top_p=1.0, max_tokens=self.max_new_tokens)
         # llm.chat applies the model's chat template and loads the images itself
-        results = self.llm.chat(conversations, params, use_tqdm=False)   # same order as input
+        results = self.llm.chat(conversations, params, use_tqdm=True)   # same order as input
         return [r.outputs[0].text.strip() for r in results]
 
     def generate(self, sys_prompt, query, image) -> str:

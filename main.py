@@ -45,6 +45,8 @@ def build_parser():
     create_parser.add_argument("--max-new-tokens", type=int, default=4096, help="Max tokens to generate")
     create_parser.add_argument("--batch-size", type=int, default=16, help="Batch size")
     create_parser.add_argument("--system-prompt", default="", help="Optional system prompt")
+    create_parser.add_argument("--max-model-len", type=int, default=None, help="vLLM context length (hf backend)")
+    create_parser.add_argument("--tensor-parallel-size", type=int, default=None, help="GPUs for vLLM (default: all visible)")
 
     # ------------------ EVALUATE SUBCOMMAND ------------------
     eval_parser = subparsers.add_parser("evaluate", help="Evaluate model predictions")
@@ -79,6 +81,8 @@ def build_parser():
     parser.add_argument("--max-new-tokens", type=int, default=4096)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--system-prompt", default="")
+    parser.add_argument("--max-model-len", type=int, default=None)
+    parser.add_argument("--tensor-parallel-size", type=int, default=None)
 
     return parser
 
@@ -100,9 +104,15 @@ def run_create(args):
             sys_argv.extend(["--limit", str(args.limit)])
         if args.max_new_tokens:
             sys_argv.extend(["--max-new-tokens", str(args.max_new_tokens)])
+        if args.max_model_len:
+            sys_argv.extend(["--max-model-len", str(args.max_model_len)])
+        if args.tensor_parallel_size:
+            sys_argv.extend(["--tensor-parallel-size", str(args.tensor_parallel_size)])
         sys.argv = sys_argv
         mm_create_main()
     else:
+        if args.backend not in ("litellm", "hf"):
+            raise SystemExit(f"--backend {args.backend} is only supported for --modality image")
         from Textual.create import main as text_create_main
         sys_argv = [
             "create.py",
@@ -116,6 +126,10 @@ def run_create(args):
         ]
         if args.limit:
             sys_argv.extend(["--limit", str(args.limit)])
+        if args.max_model_len:
+            sys_argv.extend(["--max_model_len", str(args.max_model_len)])
+        if args.tensor_parallel_size:
+            sys_argv.extend(["--tensor-parallel-size", str(args.tensor_parallel_size)])
         sys.argv = sys_argv
         text_create_main()
 

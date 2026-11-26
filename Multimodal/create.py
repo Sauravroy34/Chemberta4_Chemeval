@@ -149,6 +149,7 @@ def main():
     ap.add_argument("--limit", type=int, default=None, help="only run the first N rows (smoke test)")
     ap.add_argument("--max-new-tokens", type=int, default=None, help="default 2048 for hf / anthropic-batch")
     ap.add_argument("--max-model-len", type=int, default=None, help="vLLM context length")
+    ap.add_argument("--tensor-parallel-size", type=int, default=None, help="GPUs for vLLM (default: all visible)")
     ap.add_argument("--batch-size", type=int, default=16, help="rows per call")
     ap.add_argument("--sys-prompt", default="", help="optional system prompt")
     ap.add_argument(
@@ -195,6 +196,7 @@ def main():
             model_name=args.model,
             max_new_tokens=args.max_new_tokens,
             max_model_len=args.max_model_len,
+            tensor_parallel_size=args.tensor_parallel_size,
         )
         bs = args.batch_size
         gen = lambda rows: model.generate_batch(
